@@ -1,13 +1,18 @@
 import type { PaymentRequestData } from '../types/paymentRequest';
+import { calculateTotals } from './calculation';
+import { formatCurrency } from './currency';
+import { getTodayString } from './date';
 import { createDefaultPaymentRequestData } from './defaultPaymentRequest';
+import { createId, createPersistence, type DocumentAdapter } from './documentStore';
 
-const storageKey = 'simple-payment-request-generator.payment-request-data';
+// 請款單的文件清單設定（docs/casework-design.md §7）。共用邏輯在 documentStore.ts。
+export const STORAGE_KEY = 'dong-tools:payment:v2';
+export const LEGACY_STORAGE_KEY = 'simple-payment-request-generator.payment-request-data';
 
-// Do not let mount autosave overwrite a draft that could not be read.
-let preserveUnreadDraft = false;
-let expectedStoredValue: string | null | undefined;
+export type ToolDocument = PaymentRequestData;
 
-function normalizePaymentRequestData(value: unknown): PaymentRequestData {
+/** 第一階段的單份草稿：補齊欄位，並沿用當時的舊資料規則。 */
+function migrateLegacy(value: unknown): PaymentRequestData {
   const fallback = createDefaultPaymentRequestData();
 
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -21,9 +26,7 @@ function normalizePaymentRequestData(value: unknown): PaymentRequestData {
   const data = value as Partial<PaymentRequestData>;
   const issuerCompany =
     data.issuerCompany ??
-    (!data.issuerTaxId && !data.issuerEmail && !data.issuerPhone
-      ? (data.issuerName ?? '')
-      : '');
+    (!data.issuerTaxId && !data.issuerEmail && !data.issuerPhone ? (data.issuerName ?? '') : '');
 
   return {
     ...fallback,
@@ -40,48 +43,48 @@ function normalizePaymentRequestData(value: unknown): PaymentRequestData {
   };
 }
 
-export function loadPaymentRequestData(): PaymentRequestData {
-  try {
-    const storedValue = localStorage.getItem(storageKey);
-    expectedStoredValue = storedValue;
-    if (!storedValue) {
-      return createDefaultPaymentRequestData();
-    }
+export const documentAdapter: DocumentAdapter<PaymentRequestData> = {
+  format: 'dong-tools-payment',
+  storageKey: STORAGE_KEY,
+  legacyStorageKey: LEGACY_STORAGE_KEY,
+  noun: '請款單',
+  counterpartyFallback: '未填客戶',
+  ownParty: '請款方',
+  createBlank: createDefaultPaymentRequestData,
+  migrateLegacy,
+  rules: {
+    enums: {
+      currency: ['TWD', 'USD', 'JPY', 'HKD', 'CNY'],
+      'paymentInfo.method': ['bank_transfer', 'cash', 'check', 'paypal', 'other'],
+    },
+    images: ['issuerLogoImage'],
+  },
+  dateOf: (doc) => doc.issueDate,
+  counterpartyOf: (doc) => doc.clientCompany.trim() || doc.clientName.trim(),
+  amountOf: (doc) => formatCurrency(calculateTotals(doc).requestTotal, doc.currency),
+  // 我方資料：請款方的名稱、聯絡資訊、Logo 與收款帳戶。
+  carryOver: (from, blank) => ({
+    ...blank,
+    issuerName: from.issuerName,
+    issuerCompany: from.issuerCompany,
+    issuerTaxId: from.issuerTaxId,
+    issuerEmail: from.issuerEmail,
+    issuerPhone: from.issuerPhone,
+    issuerAddress: from.issuerAddress,
+    issuerWebsite: from.issuerWebsite,
+    issuerLogoImage: from.issuerLogoImage,
+    paymentInfo: { ...from.paymentInfo },
+  }),
+  prepareDuplicate: (doc) => ({
+    ...doc,
+    issueDate: getTodayString(),
+    requestNumber: '',
+    items: doc.items.map((item) => ({ ...item, id: createId() })),
+  }),
+  sensitiveNotice: (docs) =>
+    docs.some((doc) => doc.paymentInfo.accountNumber.trim())
+      ? '備份檔會包含收款帳號，請存放在安全的位置，不要傳到公開的地方。'
+      : '',
+};
 
-    return normalizePaymentRequestData(JSON.parse(storedValue));
-  } catch {
-    preserveUnreadDraft = true;
-    return createDefaultPaymentRequestData();
-  }
-}
-
-export function savePaymentRequestData(data: PaymentRequestData): boolean {
-  if (preserveUnreadDraft) return false;
-
-  try {
-    // Best-effort conflict detection; localStorage has no atomic compare-and-swap.
-    if (localStorage.getItem(storageKey) !== expectedStoredValue) {
-      preserveUnreadDraft = true;
-      return false;
-    }
-    const serialized = JSON.stringify(data);
-    localStorage.setItem(storageKey, serialized);
-    expectedStoredValue = serialized;
-    return true;
-  } catch {
-    // Keep the current document usable when browser storage is unavailable or full.
-    return false;
-  }
-}
-
-export function clearPaymentRequestData(): PaymentRequestData {
-  // An explicit reset authorizes replacing an unread draft.
-  preserveUnreadDraft = false;
-  try {
-    localStorage.removeItem(storageKey);
-    expectedStoredValue = null;
-  } catch {
-    // Reset the in-memory document even when browser storage is unavailable.
-  }
-  return createDefaultPaymentRequestData();
-}
+export const documentPersistence = createPersistence(documentAdapter);

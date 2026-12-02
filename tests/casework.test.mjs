@@ -51,3 +51,44 @@ test('the page has one print action and a footer reset instead of a toolbar clea
   assert.ok(!html.includes('清空表單'));
   assert.ok(html.indexOf('tool-guide-content') < html.indexOf('cw-footer'));
 });
+
+test('the empty state offers a first document and the backup actions', async () => {
+  const { default: App } = await server.ssrLoadModule('/src/App.tsx');
+  const html = renderToStaticMarkup(createElement(App));
+  assert.ok(html.includes('我的請款單'));
+  assert.ok(html.includes('從一份請款單開始'));
+  assert.ok(html.includes('重要內容請匯出備份'));
+  assert.ok(!html.includes('請款單預覽'), 'the preview is hidden without documents');
+  const order = ['＋ 新增請款單', '複製成新請款單', '↓ 匯出備份', '↑ 匯入備份', '複製文字版',
+    '匯出 Excel 資料表', '列印／另存 PDF'].map((label) => html.indexOf(label));
+  assert.ok(order.every((index) => index >= 0));
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
+});
+
+test('saved documents render as a list with the active one pressed and sent ones locked', async () => {
+  const { default: App } = await server.ssrLoadModule('/src/App.tsx');
+  const { createDefaultPaymentRequestData } = await server.ssrLoadModule('/src/utils/defaultPaymentRequest.ts');
+  const base = createDefaultPaymentRequestData();
+  const documents = [
+    { ...base, id: 'a', sent: false, issueDate: '2026-11-02', clientCompany: '甲公司' },
+    { ...base, id: 'b', sent: true, issueDate: '2026-12-02',
+      items: [{ ...base.items[0], quantity: 1, unitPrice: 1000 }] },
+  ];
+  const saved = JSON.stringify({ format: 'dong-tools-payment', version: 2, revision: 'r', activeId: 'b', documents });
+  const previous = globalThis.localStorage;
+  globalThis.localStorage = { getItem: (key) => (key === 'dong-tools:payment:v2' ? saved : null),
+    setItem() {}, removeItem() {} };
+  try {
+    const html = renderToStaticMarkup(createElement(App));
+    assert.equal(html.match(/aria-pressed="true"/g)?.length, 1);
+    assert.ok(html.indexOf('115/12/2') < html.indexOf('115/11/2'), 'newest first');
+    assert.ok(html.includes('未填客戶'));
+    assert.ok(html.includes('NT$1,050'));
+    assert.ok(/<fieldset class="cw-fieldset" disabled=""/.test(html));
+    assert.ok(html.includes('已標記送出。'));
+    assert.ok(html.includes('恢復編輯'));
+    assert.ok(html.includes('請款單預覽'));
+  } finally {
+    globalThis.localStorage = previous;
+  }
+});
