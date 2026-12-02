@@ -1,0 +1,34 @@
+// 使用說明與常見問題。放在 React 裡，讓頁尾能排在最後；建置時會一起預先輸出成靜態 HTML。
+export function ToolGuide() {
+  return (
+    <section className="tool-guide-content" aria-label="請款單製作使用說明">
+      <h2>請款單製作可以做什麼？</h2>
+      <p>整理本次要收的款項與匯款資訊，產生可給客戶核對的請款單。</p>
+      <h2>三步使用方法</h2>
+      <ol>
+        <li>填寫請款方、客戶、請款日期與期限。</li>
+        <li>加入款項與金額，補齊收款方式、帳戶及備註。</li>
+        <li>檢查請款預覽，列印／另存 PDF，或複製文字版、匯出 Excel 資料表。</li>
+      </ol>
+      <h2>常見問題</h2>
+      <details>
+        <summary>請款單是發票嗎？</summary>
+        <p>這份文件用於通知與核對請款，不會開立統一發票，也不提供線上收款。</p>
+      </details>
+      <details>
+        <summary>工具會代我寄給客戶嗎？</summary>
+        <p>不會。請先檢查內容，再自行將輸出的文件或文字交給客戶。</p>
+      </details>
+      <details>
+        <summary>日期為什麼是民國年？</summary>
+        <p>請款單上的日期統一用民國年，例如「115 年 12 月 2 日」，和台灣常見的領據、勞報單一致。</p>
+      </details>
+      <p>
+        <a href="https://tools.donglinphoto.com/" target="_blank" rel="noopener">
+          查看 Dong Tools 的照片排版、報價與文件工具
+          <span className="sr-only">（另開新分頁）</span>
+        </a>
+      </p>
+    </section>
+  );
+}
