@@ -3,11 +3,13 @@ import { ActionBar } from './components/ActionBar';
 import { AuthorPromoSection } from './components/AuthorPromoSection';
 import { CaseworkBar } from './components/CaseworkBar';
 import { DongToolsBar } from './components/DongToolsBar';
+import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { PaymentRequestForm } from './components/PaymentRequestForm';
 import { PaymentRequestPreview } from './components/PaymentRequestPreview';
+import { PrivacyNote } from './components/PrivacyNote';
 import { SupportSection } from './components/SupportSection';
-import { VisitorCounter } from './components/VisitorCounter';
+import { ToolGuide } from './components/ToolGuide';
 import type { PaymentRequestData } from './types/paymentRequest';
 import { calculateTotals } from './utils/calculation';
 import { exportPaymentRequestExcel } from './utils/exportPaymentRequestExcel';
@@ -19,6 +21,9 @@ import {
 import { generatePaymentRequestPlainText } from './utils/paymentRequestText';
 import { showCaseworkNext } from './utils/casework';
 
+const clearConfirmMessage =
+  '要清除這個瀏覽器裡保存的請款單資料嗎？\n\n目前填寫的內容、收款帳戶與 Logo 都會刪除，並恢復成預設內容；清除後無法復原。\n不會影響 Dong Tools 其他工具的資料。';
+
 function getPrintableTitle(title: string): string {
   const normalizedTitle = title.trim() || '請款單';
   const safeTitle = normalizedTitle.replace(/[\\/:*?"<>|]/g, '-');
@@ -29,41 +34,53 @@ function getPrintableTitle(title: string): string {
 export default function App() {
   const [paymentRequestData, setPaymentRequestData] =
     useState<PaymentRequestData>(() => loadPaymentRequestData());
-  const [copyMessage, setCopyMessage] = useState('');
+  const [statusMessage, setStatusMessage] = useState('');
   const [draftSaved, setDraftSaved] = useState(true);
+  // 建置時預先輸出的靜態表單在讀回本機草稿前不能操作。
+  const [ready, setReady] = useState(false);
   const totals = useMemo(
     () => calculateTotals(paymentRequestData),
     [paymentRequestData],
   );
 
   useEffect(() => {
-    document.getElementById('root')?.removeAttribute('inert');
+    setReady(true);
   }, []);
 
   useEffect(() => {
     setDraftSaved(savePaymentRequestData(paymentRequestData));
   }, [paymentRequestData]);
 
-  function handleClear() {
+  function showStatus(message: string) {
+    setStatusMessage(message);
+    window.setTimeout(() => setStatusMessage(''), 2200);
+  }
+
+  function handleClearStorage() {
+    if (!window.confirm(clearConfirmMessage)) {
+      return;
+    }
     setPaymentRequestData(clearPaymentRequestData());
-    setCopyMessage('');
+    showStatus('已清除本機紀錄');
   }
 
   async function handleCopyText() {
-    const plainText = generatePaymentRequestPlainText(paymentRequestData, totals);
-    await navigator.clipboard.writeText(plainText);
-    setCopyMessage('已複製文字版請款內容');
-    window.setTimeout(() => setCopyMessage(''), 2200);
+    try {
+      await navigator.clipboard.writeText(
+        generatePaymentRequestPlainText(paymentRequestData, totals),
+      );
+      showStatus('已複製文字版請款內容');
+    } catch {
+      showStatus('無法複製，請改用列印／另存 PDF');
+    }
   }
 
   async function handleExportExcel() {
     try {
       await exportPaymentRequestExcel(paymentRequestData, totals);
-      setCopyMessage('已匯出 Excel 資料表');
-      window.setTimeout(() => setCopyMessage(''), 2200);
+      showStatus('已匯出 Excel 資料表');
     } catch {
-      setCopyMessage('匯出 Excel 失敗，請稍後再試');
-      window.setTimeout(() => setCopyMessage(''), 2200);
+      showStatus('匯出 Excel 失敗，請稍後再試');
     }
   }
 
@@ -87,22 +104,22 @@ export default function App() {
       <DongToolsBar />
       <CaseworkBar />
       <Header />
-      <main className="app-shell">
-        <section className="workspace" aria-label="請款單製作工作區">
+      <main className="app-shell cw-shell">
+        <PrivacyNote />
+        <section className="workspace" aria-label="請款單製作工作區" inert={!ready}>
+          <ActionBar
+            statusMessage={statusMessage}
+            onCopyText={handleCopyText}
+            onExportExcel={handleExportExcel}
+            onPrint={handlePrint}
+          />
           <div className="form-pane">
             {!draftSaved && (
-              <p role="alert">
-                草稿未能讀取或儲存，或已在其他分頁變更；此頁不會覆寫原有儲存內容。目前仍可編輯與匯出，但關閉頁面後本次變更可能遺失；請先匯出或列印。若要捨棄原草稿並重新儲存，請按「清空表單」。
+              <p className="cw-note" role="alert">
+                <b>這次的修改沒有保存。</b>
+                草稿未能讀取或儲存，或已在其他分頁變更；此頁不會覆寫原有儲存內容。目前仍可編輯與輸出，但關閉頁面後本次變更可能遺失，請先列印或複製文字版。若要捨棄原草稿並重新保存，請按頁尾的「清除此工具的本機紀錄」。
               </p>
             )}
-            <ActionBar
-              copyMessage={copyMessage}
-              onClear={handleClear}
-              onCopyText={handleCopyText}
-              onExportExcel={handleExportExcel}
-              onPrint={handlePrint}
-            />
-            <div data-casework-next />
             <PaymentRequestForm
               data={paymentRequestData}
               onChange={setPaymentRequestData}
@@ -111,10 +128,12 @@ export default function App() {
           </div>
           <PaymentRequestPreview data={paymentRequestData} totals={totals} />
         </section>
+        <div data-casework-next />
+        <ToolGuide />
         <SupportSection />
         <AuthorPromoSection />
-        <VisitorCounter />
       </main>
+      <Footer saved={draftSaved} onClearStorage={handleClearStorage} />
     </>
   );
 }

@@ -26,6 +26,19 @@ export function PaymentItemsEditor({ data, onChange }: PaymentItemsEditorProps) 
   }
 
   function removeItem(id: string) {
+    const target = data.items.find((item) => item.id === id);
+    const hasContent =
+      target &&
+      (target.category.trim() ||
+        target.name.trim() ||
+        target.description.trim() ||
+        Number(target.unitPrice) > 0);
+    if (
+      hasContent &&
+      !window.confirm(`刪除「${target.name.trim() || '這個品項'}」？這一列的內容會清掉，無法復原。`)
+    ) {
+      return;
+    }
     const nextItems = data.items.filter((item) => item.id !== id);
     onChange({ ...data, items: nextItems.length ? nextItems : [createEmptyItem()] });
   }
@@ -44,7 +57,7 @@ export function PaymentItemsEditor({ data, onChange }: PaymentItemsEditorProps) 
             <div className="item-card-header">
               <strong>品項 {index + 1}</strong>
               <button
-                className="text-button danger"
+                className="button quiet danger small"
                 type="button"
                 onClick={() => removeItem(item.id)}
               >

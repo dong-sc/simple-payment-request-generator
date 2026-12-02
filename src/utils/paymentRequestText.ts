@@ -5,7 +5,7 @@ import type {
 } from '../types/paymentRequest';
 import { calculateItemSubtotal } from './calculation';
 import { clampNonNegative, formatCurrency } from './currency';
-import { addDays } from './date';
+import { addDays, rocDate } from './date';
 import {
   formatPaymentItemCategory,
   formatPaymentItemName,
@@ -82,8 +82,8 @@ export function generatePaymentRequestPlainText(
     ...optionalLine('地址', data.clientAddress),
     ...optionalLine('網站', data.clientWebsite),
     '',
-    `請款日期：${data.issueDate}`,
-    `付款期限：${data.dueDays} 天（至 ${dueDate}）`,
+    `請款日期：${rocDate(data.issueDate) || data.issueDate}`,
+    `付款期限：${data.dueDays} 天（至 ${rocDate(dueDate) || dueDate}）`,
     '',
     '請款項目',
     ...itemLines,
