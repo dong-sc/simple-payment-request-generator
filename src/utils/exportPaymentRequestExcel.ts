@@ -1,3 +1,4 @@
+import { documentFileName } from './fileName';
 import type {
   PaymentInfo,
   PaymentRequestData,
@@ -30,26 +31,12 @@ function cleanText(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-function safeFilePart(value: string): string {
-  return cleanText(value).replace(/[\\/:*?"<>|]/g, '-');
-}
-
 function getPaymentMethodLabel(paymentInfo: PaymentInfo): string {
   if (paymentInfo.method === 'other') {
     return cleanText(paymentInfo.customMethod) || '其他';
   }
 
   return methodLabels[paymentInfo.method];
-}
-
-function getExportFileName(data: PaymentRequestData): string {
-  const date = cleanText(data.issueDate) || new Date().toISOString().slice(0, 10);
-  const clientName = safeFilePart(data.clientName || data.clientCompany);
-  const datePart = safeFilePart(date);
-
-  return clientName
-    ? `請款單_${clientName}_${datePart}.xlsx`
-    : `請款單_${datePart}.xlsx`;
 }
 
 function pushMergedRow(
@@ -233,5 +220,5 @@ export async function exportPaymentRequestExcel(
   worksheet['!merges'] = merges;
   XLSX.utils.book_append_sheet(workbook, worksheet, '請款單資料');
 
-  XLSX.writeFile(workbook, getExportFileName(data), { compression: true });
+  XLSX.writeFile(workbook, `${documentFileName(data)}.xlsx`, { compression: true });
 }
