@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { toolConfig } from '../tool.config';
 
-const COUNTER_ENDPOINT = 'https://abacus.jasoncameron.dev/hit/donglinphoto-payment/visits';
+const COUNTER_ENDPOINT = `https://abacus.jasoncameron.dev/hit/${toolConfig.counterNamespace}/visits`;
 
 /**
  * 頁尾的使用次數。送出去的只有「有人開了這一頁」，不含任何使用者填的內容。
@@ -37,7 +38,5 @@ export function VisitorCounter() {
     return null;
   }
 
-  return (
-    <p className="visitor-counter">{`已陪 ${count.toLocaleString()} 個人開口要過錢`}</p>
-  );
+  return <p className="visitor-counter">{toolConfig.counterText(count.toLocaleString())}</p>;
 }
