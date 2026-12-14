@@ -72,7 +72,7 @@ export function PaymentItemsEditor({ data, onChange }: PaymentItemsEditorProps) 
                   onChange={(event) =>
                     updateItem(item.id, { category: event.target.value })
                   }
-                  placeholder="可留空，例如：專案尾款、設計費、顧問費"
+                  placeholder="例如：專案尾款、設計費、顧問費"
                 />
               </label>
               <label className="wide-field">

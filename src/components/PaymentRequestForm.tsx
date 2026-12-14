@@ -53,7 +53,6 @@ export function PaymentRequestForm({
               <input
                 value={data.requestNumber}
                 onChange={(event) => update('requestNumber', event.target.value)}
-                placeholder="可留空"
               />
             </label>
             <label>
@@ -95,7 +94,6 @@ export function PaymentRequestForm({
                 onChange={(event) =>
                   update('relatedQuoteNumber', event.target.value)
                 }
-                placeholder="可留空"
               />
             </label>
             <label className="span-two">
@@ -103,7 +101,6 @@ export function PaymentRequestForm({
               <input
                 value={data.projectName}
                 onChange={(event) => update('projectName', event.target.value)}
-                placeholder="可留空"
               />
             </label>
           </div>

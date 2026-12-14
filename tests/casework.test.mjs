@@ -57,7 +57,7 @@ test('the empty state offers a first document and the backup actions', async () 
   const html = renderToStaticMarkup(createElement(App));
   assert.ok(html.includes('我的請款單'));
   assert.ok(html.includes('從一份請款單開始'));
-  assert.ok(html.includes('重要內容請匯出備份'));
+  assert.ok(html.includes('重要內容請先匯出備份'));
   assert.ok(!html.includes('請款單預覽'), 'the preview is hidden without documents');
   const order = ['＋ 新增請款單', '複製成新請款單', '↓ 匯出備份', '↑ 匯入備份', '複製文字版',
     '匯出 Excel 資料表', '列印／另存 PDF'].map((label) => html.indexOf(label));
@@ -85,7 +85,7 @@ test('saved documents render as a list with the active one pressed and sent ones
     assert.ok(html.includes('未填客戶'));
     assert.ok(html.includes('NT$1,050'));
     assert.ok(/<fieldset class="cw-fieldset" disabled=""/.test(html));
-    assert.ok(html.includes('已標記送出。'));
+    assert.ok(html.includes('已送出，內容已鎖定。'));
     assert.ok(html.includes('恢復編輯'));
     assert.ok(html.includes('請款單預覽'));
   } finally {

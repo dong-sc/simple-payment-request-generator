@@ -73,7 +73,6 @@ export function IssuerSection({ data, onChange }: IssuerSectionProps) {
           <input
             value={data.issuerName}
             onChange={(event) => update('issuerName', event.target.value)}
-            placeholder="可留空"
           />
         </label>
         <label>
@@ -81,7 +80,6 @@ export function IssuerSection({ data, onChange }: IssuerSectionProps) {
           <input
             value={data.issuerCompany}
             onChange={(event) => update('issuerCompany', event.target.value)}
-            placeholder="可留空"
           />
         </label>
         <label>
@@ -89,7 +87,6 @@ export function IssuerSection({ data, onChange }: IssuerSectionProps) {
           <input
             value={data.issuerTaxId}
             onChange={(event) => update('issuerTaxId', event.target.value)}
-            placeholder="可留空"
           />
         </label>
         <label>
@@ -144,7 +141,6 @@ export function IssuerSection({ data, onChange }: IssuerSectionProps) {
               <input
                 value={data.issuerAddress}
                 onChange={(event) => update('issuerAddress', event.target.value)}
-                placeholder="可留空"
               />
             </label>
             <label className="span-two">
@@ -152,7 +148,6 @@ export function IssuerSection({ data, onChange }: IssuerSectionProps) {
               <input
                 value={data.issuerWebsite}
                 onChange={(event) => update('issuerWebsite', event.target.value)}
-                placeholder="可留空"
               />
             </label>
           </div>
