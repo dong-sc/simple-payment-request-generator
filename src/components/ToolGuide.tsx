@@ -1,7 +1,9 @@
+import { ToolGuideFrame } from './ToolGuideFrame';
+
 // 使用說明與常見問題。放在 React 裡，讓頁尾能排在最後；建置時會一起預先輸出成靜態 HTML。
 export function ToolGuide() {
   return (
-    <section className="tool-guide-content" aria-label="請款單製作使用說明">
+    <ToolGuideFrame label="請款單製作使用說明">
       <h2>請款單製作可以做什麼？</h2>
       <p>整理本次要收的款項與匯款資訊，產生可給客戶核對的請款單。</p>
       <h2>三步使用方法</h2>
@@ -62,6 +64,6 @@ export function ToolGuide() {
           <span className="sr-only">（另開新分頁）</span>
         </a>
       </p>
-    </section>
+    </ToolGuideFrame>
   );
 }

@@ -68,7 +68,6 @@ export function PaymentInfoEditor({ data, onChange }: PaymentInfoEditorProps) {
             onChange={(event) =>
               updatePaymentInfo({ branchName: event.target.value })
             }
-            placeholder="可留空"
           />
         </label>
         <label>
@@ -76,7 +75,6 @@ export function PaymentInfoEditor({ data, onChange }: PaymentInfoEditorProps) {
           <input
             value={paymentInfo.bankCode}
             onChange={(event) => updatePaymentInfo({ bankCode: event.target.value })}
-            placeholder="可留空"
           />
         </label>
         <label>
