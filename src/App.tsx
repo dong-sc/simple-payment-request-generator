@@ -131,6 +131,8 @@ export default function App() {
                   date={documentAdapter.dateOf(active)}
                   sent={active.sent}
                   onToggleSent={documents.toggleSent}
+                  payment={documents.paymentStatus}
+                  onTogglePaid={documents.togglePaid}
                   onDelete={documents.deleteActive}
                 />
                 <PaymentRequestForm

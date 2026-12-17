@@ -63,5 +63,6 @@ export function createDefaultPaymentRequestData(): PaymentRequestData {
     requestNotes: '',
     paymentTerms: '',
     deliveryNotes: '',
+    paidDate: '',
   };
 }

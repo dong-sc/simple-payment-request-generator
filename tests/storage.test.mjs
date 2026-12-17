@@ -208,7 +208,8 @@ test('documents sort newest first and summarize with the request total', () => {
   const c = doc({ issueDate: '2026-02-01' });
   assert.deepEqual(store.sortDocuments(adapter, [a, b, c]).map((d) => d.id), [b.id, c.id, a.id]);
   assert.deepEqual(store.summarizeDocument(adapter, b),
-    { id: b.id, date: '2026-12-02', sent: true, counterparty: '乙先生', amount: 'NT$1,050' });
+    { id: b.id, date: '2026-12-02', sent: true, counterparty: '乙先生', amount: 'NT$1,050',
+      payment: store.paymentStatusOf(adapter, b) });
 });
 
 test('backup export warns only when a bank account is included', () => {
@@ -327,4 +328,26 @@ test('payment overpayment never produces a negative remaining balance', () => {
     discountAmount: 0, taxRate: 5, receivedAmount: 200 });
   assert.equal(result.requestTotal, 105);
   assert.equal(result.remainingAmount, 0);
+});
+
+// ---- 收款狀態 ----
+test('payment status follows sent, due date and paid date', () => {
+  const base = { issueDate: '2026-12-01', dueDays: 7 };
+  assert.equal(store.paymentStatusOf(adapter, doc(base), '2026-12-20'), '');
+  assert.equal(store.paymentStatusOf(adapter, doc({ ...base, sent: true }), '2026-12-08'), 'pending');
+  assert.equal(store.paymentStatusOf(adapter, doc({ ...base, sent: true }), '2026-12-09'), 'overdue');
+  assert.equal(
+    store.paymentStatusOf(adapter, doc({ ...base, sent: true, paidDate: '2026-12-10' }), '2026-12-20'),
+    'paid',
+  );
+});
+
+test('older records without paidDate load as unpaid, and duplicates start unpaid', () => {
+  const old = doc({ sent: true });
+  delete old.paidDate;
+  const parsed = store.parseStore(adapter, envelope([old]));
+  assert.equal(parsed.documents[0].paidDate, '');
+  const copy = store.duplicateDocument(adapter, doc({ sent: true, paidDate: '2026-12-10' }));
+  assert.equal(copy.paidDate, '');
+  assert.equal(copy.sent, false);
 });
