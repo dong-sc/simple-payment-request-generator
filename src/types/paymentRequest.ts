@@ -61,6 +61,8 @@ export interface PaymentRequestData {
   requestNotes: string;
   paymentTerms: string;
   deliveryNotes: string;
+  /** 已收款日期（YYYY-MM-DD）；空字串＝尚未收款。只用於清單狀態，不印在文件上。 */
+  paidDate: string;
 }
 
 export interface PaymentTotals {

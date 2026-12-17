@@ -1,7 +1,7 @@
 import type { PaymentRequestData } from '../types/paymentRequest';
 import { calculateTotals } from './calculation';
 import { formatCurrency } from './currency';
-import { getTodayString } from './date';
+import { addDays, getTodayString } from './date';
 import { createDefaultPaymentRequestData } from './defaultPaymentRequest';
 import { createId, createPersistence, type DocumentAdapter } from './documentStore';
 
@@ -79,8 +79,14 @@ export const documentAdapter: DocumentAdapter<PaymentRequestData> = {
     ...doc,
     issueDate: getTodayString(),
     requestNumber: '',
+    paidDate: '',
     items: doc.items.map((item) => ({ ...item, id: createId() })),
   }),
+  payment: {
+    paidDateOf: (doc) => doc.paidDate,
+    withPaidDate: (doc, paidDate) => ({ ...doc, paidDate }),
+    dueDateOf: (doc) => addDays(doc.issueDate, doc.dueDays),
+  },
   sensitiveNotice: (docs) =>
     docs.some((doc) => doc.paymentInfo.accountNumber.trim())
       ? '備份檔會包含收款帳號，請存放在安全的位置，不要傳到公開的地方。'

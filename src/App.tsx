@@ -11,6 +11,7 @@ import { Header } from './components/Header';
 import { PaymentRequestForm } from './components/PaymentRequestForm';
 import { PaymentRequestPreview } from './components/PaymentRequestPreview';
 import { PrivacyNote } from './components/PrivacyNote';
+import { StartChecklist } from './components/StartChecklist';
 import { StorageNote } from './components/StorageNote';
 import { SupportSection } from './components/SupportSection';
 import { ToolGuide } from './components/ToolGuide';
@@ -20,6 +21,7 @@ import { showCaseworkNext } from './utils/casework';
 import { exportPaymentRequestExcel } from './utils/exportPaymentRequestExcel';
 import { generatePaymentRequestPlainText } from './utils/paymentRequestText';
 import { documentFileName } from './utils/fileName';
+import { hasOwnPartyData } from './utils/documentStore';
 import { documentAdapter } from './utils/storage';
 
 export default function App() {
@@ -113,6 +115,14 @@ export default function App() {
             />
             {active && totals ? (
               <>
+                <StartChecklist
+                  ownParty={documentAdapter.ownParty}
+                  counterpartyFallback={documentAdapter.counterpartyFallback}
+                  ownDone={hasOwnPartyData(documentAdapter, active)}
+                  counterpartyDone={Boolean(documentAdapter.counterpartyOf(active))}
+                  documentCount={documents.store.documents.length}
+                  storageKey={documentAdapter.storageKey}
+                />
                 <DocumentEditorHead
                   noun={noun}
                   title={
@@ -121,6 +131,8 @@ export default function App() {
                   date={documentAdapter.dateOf(active)}
                   sent={active.sent}
                   onToggleSent={documents.toggleSent}
+                  payment={documents.paymentStatus}
+                  onTogglePaid={documents.togglePaid}
                   onDelete={documents.deleteActive}
                 />
                 <PaymentRequestForm
