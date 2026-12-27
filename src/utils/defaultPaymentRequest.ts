@@ -1,6 +1,8 @@
 import type { PaymentItem, PaymentRequestData } from '../types/paymentRequest';
 import { getTodayString } from './date';
 
+export const defaultConfirmationInstruction = '匯款後請回覆末五碼，謝謝。';
+
 export const paymentTextTemplates = [
   '請於付款期限內完成付款。',
   '匯款後請回覆帳號末五碼，以便核對款項。',
@@ -58,7 +60,7 @@ export function createDefaultPaymentRequestData(): PaymentRequestData {
       accountNumber: '',
       accountName: '',
       paymentNote: '',
-      confirmationInstruction: '匯款後請回覆末五碼，謝謝。',
+      confirmationInstruction: defaultConfirmationInstruction,
     },
     requestNotes: '',
     paymentTerms: '',

@@ -1,9 +1,11 @@
+import { useEffect, useRef } from 'react';
+import { NumberInput } from './NumberInput';
 import type {
   PaymentItem,
   PaymentRequestData,
 } from '../types/paymentRequest';
 import { calculateItemSubtotal } from '../utils/calculation';
-import { formatCurrency, parseNumberInput } from '../utils/currency';
+import { formatCurrency } from '../utils/currency';
 import { createEmptyItem } from '../utils/defaultPaymentRequest';
 
 interface PaymentItemsEditorProps {
@@ -12,6 +14,16 @@ interface PaymentItemsEditorProps {
 }
 
 export function PaymentItemsEditor({ data, onChange }: PaymentItemsEditorProps) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const focusNew = useRef(false);
+
+  // 新增品項後，游標直接移到新的那一張。
+  useEffect(() => {
+    if (!focusNew.current) return;
+    focusNew.current = false;
+    listRef.current?.querySelector<HTMLElement>('.item-card:last-child input')?.focus();
+  }, [data.items.length]);
+
   function updateItem(id: string, patch: Partial<PaymentItem>) {
     onChange({
       ...data,
@@ -22,6 +34,7 @@ export function PaymentItemsEditor({ data, onChange }: PaymentItemsEditorProps) 
   }
 
   function addItem() {
+    focusNew.current = true;
     onChange({ ...data, items: [...data.items, createEmptyItem()] });
   }
 
@@ -51,7 +64,7 @@ export function PaymentItemsEditor({ data, onChange }: PaymentItemsEditorProps) 
           新增品項
         </button>
       </div>
-      <div className="items-editor">
+      <div className="items-editor" ref={listRef}>
         {data.items.map((item, index) => (
           <article className="item-card" key={item.id}>
             <div className="item-card-header">
@@ -84,15 +97,9 @@ export function PaymentItemsEditor({ data, onChange }: PaymentItemsEditorProps) 
               </label>
               <label>
                 數量
-                <input
-                  min="0"
-                  type="number"
+                <NumberInput
                   value={item.quantity}
-                  onChange={(event) =>
-                    updateItem(item.id, {
-                      quantity: parseNumberInput(event.target.value),
-                    })
-                  }
+                  onValue={(value) => updateItem(item.id, { quantity: value })}
                 />
               </label>
               <label>
@@ -103,17 +110,11 @@ export function PaymentItemsEditor({ data, onChange }: PaymentItemsEditorProps) 
                   placeholder="式"
                 />
               </label>
-              <label>
+              <label className="item-price-field">
                 單價
-                <input
-                  min="0"
-                  type="number"
+                <NumberInput
                   value={item.unitPrice}
-                  onChange={(event) =>
-                    updateItem(item.id, {
-                      unitPrice: parseNumberInput(event.target.value),
-                    })
-                  }
+                  onValue={(value) => updateItem(item.id, { unitPrice: value })}
                 />
               </label>
               <label className="wide-field">
@@ -128,11 +129,14 @@ export function PaymentItemsEditor({ data, onChange }: PaymentItemsEditorProps) 
               </label>
             </div>
             <p className="item-subtotal">
-              小計 {formatCurrency(calculateItemSubtotal(item), data.currency)}
+              小計 {formatCurrency(calculateItemSubtotal(item, data.currency), data.currency)}
             </p>
           </article>
         ))}
       </div>
+      <button className="button items-add-more" type="button" onClick={addItem}>
+        ＋ 再加一個品項
+      </button>
     </section>
   );
 }
