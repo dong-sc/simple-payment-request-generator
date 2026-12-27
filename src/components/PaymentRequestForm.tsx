@@ -1,3 +1,4 @@
+import { NumberInput } from './NumberInput';
 import { ClientSection } from './ClientSection';
 import { IssuerSection } from './IssuerSection';
 import { PaymentInfoEditor } from './PaymentInfoEditor';
@@ -9,7 +10,6 @@ import type {
   PaymentRequestData,
   PaymentTotals,
 } from '../types/paymentRequest';
-import { parseNumberInput } from '../utils/currency';
 
 interface PaymentRequestFormProps {
   data: PaymentRequestData;
@@ -65,13 +65,10 @@ export function PaymentRequestForm({
             </label>
             <label>
               付款期限（天）
-              <input
-                min="0"
-                type="number"
+              <NumberInput
                 value={data.dueDays}
-                onChange={(event) =>
-                  update('dueDays', parseNumberInput(event.target.value))
-                }
+                integer
+                onValue={(value) => update('dueDays', value)}
               />
             </label>
             <label>

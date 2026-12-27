@@ -2,7 +2,7 @@ import type {
   PaymentRequestData,
   PaymentTotals,
 } from '../types/paymentRequest';
-import { clampNonNegative, formatCurrency } from '../utils/currency';
+import { clampNonNegative, formatCurrency, formatDeduction } from '../utils/currency';
 
 interface TotalsSummaryProps {
   data: PaymentRequestData;
@@ -21,7 +21,7 @@ export function TotalsSummary({ data, totals }: TotalsSummaryProps) {
       </div>
       <div>
         <span>折扣</span>
-        <strong>{formatCurrency(totals.discountAmount, data.currency)}</strong>
+        <strong>{formatDeduction(totals.discountAmount, data.currency)}</strong>
       </div>
       <div>
         <span>{taxLabel}</span>
@@ -33,7 +33,7 @@ export function TotalsSummary({ data, totals }: TotalsSummaryProps) {
       </div>
       <div>
         <span>已收訂金 / 已收款項</span>
-        <strong>{formatCurrency(totals.receivedAmount, data.currency)}</strong>
+        <strong>{formatDeduction(totals.receivedAmount, data.currency)}</strong>
       </div>
       <div className="grand-row">
         <span>尚待支付金額</span>

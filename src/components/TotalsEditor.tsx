@@ -1,9 +1,10 @@
+import { NumberInput } from './NumberInput';
 import { TotalsSummary } from './TotalsSummary';
+import { clampNonNegative, formatCurrency } from '../utils/currency';
 import type {
   PaymentRequestData,
   PaymentTotals,
 } from '../types/paymentRequest';
-import { parseNumberInput } from '../utils/currency';
 
 interface TotalsEditorProps {
   data: PaymentRequestData;
@@ -18,44 +19,36 @@ export function TotalsEditor({ data, onChange, totals }: TotalsEditorProps) {
       <div className="field-grid two-columns">
         <label>
           折扣金額
-          <input
-            min="0"
-            type="number"
+          <NumberInput
             value={data.discountAmount}
-            onChange={(event) =>
-              onChange({
-                ...data,
-                discountAmount: parseNumberInput(event.target.value),
-              })
-            }
+            onValue={(value) => onChange({ ...data, discountAmount: value })}
           />
         </label>
         <label>
           稅率（%）
-          <input
-            min="0"
-            type="number"
+          <NumberInput
             value={data.taxRate}
-            onChange={(event) =>
-              onChange({ ...data, taxRate: parseNumberInput(event.target.value) })
-            }
+            onValue={(value) => onChange({ ...data, taxRate: value })}
           />
         </label>
         <label className="span-two">
           已收訂金 / 已收款項
-          <input
-            min="0"
-            type="number"
+          <NumberInput
             value={data.receivedAmount}
-            onChange={(event) =>
-              onChange({
-                ...data,
-                receivedAmount: parseNumberInput(event.target.value),
-              })
-            }
+            onValue={(value) => onChange({ ...data, receivedAmount: value })}
           />
         </label>
       </div>
+      {totals.itemsSubtotal > 0 &&
+      clampNonNegative(data.discountAmount) > totals.itemsSubtotal ? (
+        <p className="totals-hint">折扣大於請款項目小計，已用小計為上限計算。</p>
+      ) : null}
+      {totals.requestTotal > 0 && totals.receivedAmount > totals.requestTotal ? (
+        <p className="totals-hint">
+          已收款項比請款金額多{' '}
+          {formatCurrency(totals.receivedAmount - totals.requestTotal, data.currency)}，請再核對。
+        </p>
+      ) : null}
       <TotalsSummary data={data} totals={totals} />
     </section>
   );

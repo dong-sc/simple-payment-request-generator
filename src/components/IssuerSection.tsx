@@ -1,5 +1,6 @@
 import type { PaymentRequestData } from '../types/paymentRequest';
 import { CollapsibleFieldGroup } from './CollapsibleFieldGroup';
+import { ImageFileInput } from './ImageFileInput';
 
 interface IssuerSectionProps {
   data: PaymentRequestData;
@@ -9,59 +10,12 @@ interface IssuerSectionProps {
 const logoImageMaxWidth = 720;
 const logoImageMaxHeight = 360;
 
-function resizeLogoImage(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-
-    reader.onload = () => {
-      const image = new Image();
-      image.onload = () => {
-        const scale = Math.min(
-          1,
-          logoImageMaxWidth / image.width,
-          logoImageMaxHeight / image.height,
-        );
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(image.width * scale));
-        canvas.height = Math.max(1, Math.round(image.height * scale));
-
-        const context = canvas.getContext('2d');
-        if (!context) {
-          reject(new Error('Canvas is not supported.'));
-          return;
-        }
-
-        context.clearRect(0, 0, canvas.width, canvas.height);
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/png'));
-      };
-      image.onerror = () => reject(new Error('Unable to load image.'));
-      image.src = String(reader.result || '');
-    };
-
-    reader.onerror = () => reject(new Error('Unable to read file.'));
-    reader.readAsDataURL(file);
-  });
-}
-
 export function IssuerSection({ data, onChange }: IssuerSectionProps) {
   function update<K extends keyof PaymentRequestData>(
     key: K,
     value: PaymentRequestData[K],
   ) {
     onChange({ ...data, [key]: value });
-  }
-
-  async function handleLogoUpload(file: File | null) {
-    if (!file) {
-      return;
-    }
-
-    try {
-      update('issuerLogoImage', await resizeLogoImage(file));
-    } catch {
-      update('issuerLogoImage', '');
-    }
   }
 
   return (
@@ -107,16 +61,12 @@ export function IssuerSection({ data, onChange }: IssuerSectionProps) {
         <CollapsibleFieldGroup title="LOGO、地址、網站">
           <div className="field-grid two-columns nested-field-grid">
             <div className="image-upload-card span-two">
-              <label>
-                請款方 Logo
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={(event) =>
-                    void handleLogoUpload(event.currentTarget.files?.[0] ?? null)
-                  }
-                />
-              </label>
+              <ImageFileInput
+                label="請款方 Logo"
+                maxWidth={logoImageMaxWidth}
+                maxHeight={logoImageMaxHeight}
+                onImage={(dataUrl) => update('issuerLogoImage', dataUrl)}
+              />
               <p className="upload-note">
                 建議使用橫式或透明背景 Logo，系統會限制在預覽格內。
               </p>

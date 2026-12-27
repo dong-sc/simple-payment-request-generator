@@ -5,8 +5,14 @@ import type {
   PaymentTotals,
 } from '../types/paymentRequest';
 import { calculateItemSubtotal } from '../utils/calculation';
-import { clampNonNegative, formatCurrency } from '../utils/currency';
+import {
+  clampNonNegative,
+  formatCurrency,
+  formatDeduction,
+  formatUnitPrice,
+} from '../utils/currency';
 import { addDays, rocDate } from '../utils/date';
+import { printablePaymentInfo } from '../utils/paymentInfo';
 import { PreviewScaler } from './PreviewScaler';
 import {
   formatPaymentItemCategory,
@@ -122,7 +128,7 @@ export function PaymentRequestPreview({ data, totals }: PaymentRequestPreviewPro
   const taxLabel = taxRate > 0 ? `稅額（${taxRate}%）` : '稅額（未稅 / 免稅）';
   const money = (value: unknown) => formatCurrency(value, data.currency);
   const displayItems = getGroupedPaymentItems(data.items);
-  const { paymentInfo } = data;
+  const paymentInfo = printablePaymentInfo(data.paymentInfo);
   const partyRows: PartyRow[] = [
     { label: '公司名稱', issuer: data.issuerCompany, client: data.clientCompany, always: true },
     { label: '聯絡人', issuer: data.issuerName, client: data.clientName, always: true },
@@ -225,8 +231,8 @@ export function PaymentRequestPreview({ data, totals }: PaymentRequestPreviewPro
                         <td>{item.description || '-'}</td>
                         <td className="doc-num">{item.quantity || 0}</td>
                         <td>{item.unit || '-'}</td>
-                        <td className="doc-num">{money(item.unitPrice || 0)}</td>
-                        <td className="doc-num">{money(calculateItemSubtotal(item))}</td>
+                        <td className="doc-num">{formatUnitPrice(item.unitPrice, data.currency)}</td>
+                        <td className="doc-num">{money(calculateItemSubtotal(item, data.currency))}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -236,10 +242,13 @@ export function PaymentRequestPreview({ data, totals }: PaymentRequestPreviewPro
 
             <dl className="doc-totals" aria-label="金額摘要">
               <TotalRow label="請款項目小計" value={money(totals.itemsSubtotal)} />
-              <TotalRow label="折扣" value={money(totals.discountAmount)} />
+              <TotalRow label="折扣" value={formatDeduction(totals.discountAmount, data.currency)} />
               <TotalRow label={taxLabel} value={money(totals.taxAmount)} />
               <TotalRow label="本次請款金額" value={money(totals.requestTotal)} />
-              <TotalRow label="已收訂金 / 已收款項" value={money(totals.receivedAmount)} />
+              <TotalRow
+                label="已收訂金 / 已收款項"
+                value={formatDeduction(totals.receivedAmount, data.currency)}
+              />
               <TotalRow
                 className="doc-total-main"
                 label="尚待支付金額"

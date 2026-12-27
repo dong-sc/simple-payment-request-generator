@@ -1,19 +1,22 @@
 import { documentFileName } from './fileName';
 import type {
+  Currency,
   PaymentInfo,
   PaymentRequestData,
   PaymentTotals,
 } from '../types/paymentRequest';
 import { calculateItemSubtotal } from './calculation';
-import { clampNonNegative, formatCurrency } from './currency';
-import { addDays } from './date';
+import { clampNonNegative, excelCurrencyFormat } from './currency';
+import { addDays, getTodayString } from './date';
+import { printablePaymentInfo } from './paymentInfo';
 import {
   formatPaymentItemCategory,
   formatPaymentItemName,
   getGroupedPaymentItems,
 } from './items';
 
-type CellValue = string | number;
+type MoneyCell = { t: 'n'; v: number; z: string };
+type CellValue = string | number | MoneyCell;
 type MergeRange = {
   s: { r: number; c: number };
   e: { r: number; c: number };
@@ -26,6 +29,11 @@ const methodLabels: Record<PaymentInfo['method'], string> = {
   paypal: 'PayPal',
   other: '其他',
 };
+
+/** 金額存成數字再套幣別格式，在 Excel 裡才能加總；扣除項目是負數。 */
+function moneyCell(amount: number, currency: Currency, isUnitPrice = false): MoneyCell {
+  return { t: 'n', v: amount || 0, z: excelCurrencyFormat(amount, currency, isUnitPrice) };
+}
 
 function cleanText(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
@@ -98,6 +106,7 @@ export async function exportPaymentRequestExcel(
 ): Promise<void> {
   const XLSX = await import('xlsx');
   const workbook = XLSX.utils.book_new();
+  const paymentInfo = printablePaymentInfo(data.paymentInfo);
   const dueDate = addDays(data.issueDate, data.dueDays);
   const taxRate = clampNonNegative(data.taxRate);
 
@@ -123,7 +132,7 @@ export async function exportPaymentRequestExcel(
     '付款期限',
     dueDate,
     '匯出日期',
-    new Date().toISOString().slice(0, 10),
+    getTodayString(),
     '',
     '',
   ]);
@@ -166,8 +175,8 @@ export async function exportPaymentRequestExcel(
       cleanText(item.description),
       clampNonNegative(item.quantity),
       cleanText(item.unit),
-      formatCurrency(item.unitPrice, data.currency),
-      formatCurrency(calculateItemSubtotal(item), data.currency),
+      moneyCell(clampNonNegative(item.unitPrice), data.currency, true),
+      moneyCell(calculateItemSubtotal(item, data.currency), data.currency),
       '',
     ]),
   );
@@ -175,29 +184,29 @@ export async function exportPaymentRequestExcel(
   pushSectionTitle(rows, merges, '金額摘要');
   rows.push(
     ['', '', '', '', '欄位', '', '金額 / 內容', '', ''],
-    ['', '', '', '', '請款項目小計', '', formatCurrency(totals.itemsSubtotal, data.currency), '', ''],
-    ['', '', '', '', '折扣', '', formatCurrency(totals.discountAmount, data.currency), '', ''],
-    ['', '', '', '', '折扣後金額', '', formatCurrency(totals.taxableAmount, data.currency), '', ''],
+    ['', '', '', '', '請款項目小計', '', moneyCell(totals.itemsSubtotal, data.currency), '', ''],
+    ['', '', '', '', '折扣', '', moneyCell(-totals.discountAmount, data.currency), '', ''],
+    ['', '', '', '', '折扣後金額', '', moneyCell(totals.taxableAmount, data.currency), '', ''],
     ['', '', '', '', '稅率', '', `${taxRate}%`, '', ''],
-    ['', '', '', '', '稅額', '', formatCurrency(totals.taxAmount, data.currency), '', ''],
-    ['', '', '', '', '本次請款金額', '', formatCurrency(totals.requestTotal, data.currency), '', ''],
-    ['', '', '', '', '已收訂金 / 已收款項', '', formatCurrency(totals.receivedAmount, data.currency), '', ''],
-    ['', '', '', '', '尚待支付金額', '', formatCurrency(totals.remainingAmount, data.currency), '', ''],
+    ['', '', '', '', '稅額', '', moneyCell(totals.taxAmount, data.currency), '', ''],
+    ['', '', '', '', '本次請款金額', '', moneyCell(totals.requestTotal, data.currency), '', ''],
+    ['', '', '', '', '已收訂金 / 已收款項', '', moneyCell(-totals.receivedAmount, data.currency), '', ''],
+    ['', '', '', '', '尚待支付金額', '', moneyCell(totals.remainingAmount, data.currency), '', ''],
   );
 
   pushSectionTitle(rows, merges, '付款資訊');
-  pushWideRow(rows, merges, '付款方式', getPaymentMethodLabel(data.paymentInfo));
-  pushWideRow(rows, merges, '銀行名稱', cleanText(data.paymentInfo.bankName));
-  pushWideRow(rows, merges, '分行名稱', cleanText(data.paymentInfo.branchName));
-  pushWideRow(rows, merges, '銀行代碼', cleanText(data.paymentInfo.bankCode));
-  pushWideRow(rows, merges, '帳號', cleanText(data.paymentInfo.accountNumber));
-  pushWideRow(rows, merges, '戶名', cleanText(data.paymentInfo.accountName));
-  pushWideRow(rows, merges, '付款備註', cleanText(data.paymentInfo.paymentNote));
+  pushWideRow(rows, merges, '付款方式', getPaymentMethodLabel(paymentInfo));
+  pushWideRow(rows, merges, '銀行名稱', cleanText(paymentInfo.bankName));
+  pushWideRow(rows, merges, '分行名稱', cleanText(paymentInfo.branchName));
+  pushWideRow(rows, merges, '銀行代碼', cleanText(paymentInfo.bankCode));
+  pushWideRow(rows, merges, '帳號', cleanText(paymentInfo.accountNumber));
+  pushWideRow(rows, merges, '戶名', cleanText(paymentInfo.accountName));
+  pushWideRow(rows, merges, '付款備註', cleanText(paymentInfo.paymentNote));
   pushWideRow(
     rows,
     merges,
     '匯款後回覆方式',
-    cleanText(data.paymentInfo.confirmationInstruction),
+    cleanText(paymentInfo.confirmationInstruction),
   );
 
   pushSectionTitle(rows, merges, '備註與條款');
